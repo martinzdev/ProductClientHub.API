@@ -1,0 +1,29 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using ProductClientHub.Communication.Responses;
+using ProductClientHub.Exceptions.ExceptionsBase;
+
+namespace ProductClientHub.API.Filters;
+
+public class ExceptionFilter : IExceptionFilter
+{
+
+  public void OnException(ExceptionContext context)
+  {
+    if (context.Exception is ProductCustomerHubException productCustomerHubException)
+    {
+      context.HttpContext.Response.StatusCode = (int)productCustomerHubException.GetHttpStatusCode();
+      context.Result = new ObjectResult(new ResponseErrorMessagesJson(productCustomerHubException.GetErrors()));
+    }
+    else
+    {
+      ThrowUnknownException(context);
+    }
+  }
+
+  private void ThrowUnknownException(ExceptionContext context)
+  {
+    context.HttpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    context.Result = new ObjectResult(new ResponseErrorMessagesJson("Unknown error."));
+  }
+}
